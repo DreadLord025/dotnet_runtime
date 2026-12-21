@@ -1342,7 +1342,12 @@ namespace System.Net.Sockets
             // The Register method will throw ODE when it tries to use the handle at this point.
             if (IsRegistered)
             {
+#if TARGET_LIBNX
+                // The libnx engine keeps its own handle->context map; unregister with the raw handle.
+                _asyncEngine!.UnregisterSocket(_socket.DangerousGetHandle());
+#else
                 SocketAsyncEngine.UnregisterSocket(this);
+#endif
             }
 
             return aborted;

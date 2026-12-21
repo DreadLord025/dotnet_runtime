@@ -20,7 +20,7 @@
 #include <lwp.h>
 #elif defined(__HAIKU__)
 #include <kernel/OS.h>
-#elif defined(TARGET_LIBNX)
+#elif defined(TARGET_LIBNX) && defined(__SWITCH__)
 #include <switch.h>
 #endif
 
@@ -68,7 +68,7 @@ static inline size_t minipal_get_current_thread_id_no_cache(void)
     tid = (size_t)pthread_self();
 #elif defined(__wasm)
     tid = (size_t)(void*)pthread_self();
-#elif defined(TARGET_LIBNX)
+#elif defined(TARGET_LIBNX) && defined(__SWITCH__)
     tid = (size_t)threadGetCurHandle();
 #else
 #error "Unsupported platform"
@@ -85,7 +85,7 @@ static inline size_t minipal_get_current_thread_id_no_cache(void)
  */
 static inline size_t minipal_get_current_thread_id(void)
 {
-#if (defined(__wasm) && !defined(_REENTRANT)) || defined(TARGET_LIBNX)
+#if (defined(__wasm) && !defined(_REENTRANT)) || (defined(TARGET_LIBNX) && defined(__SWITCH__))
     // libnx: avoid _Thread_local caching, native TLS is limited on Horizon
     return minipal_get_current_thread_id_no_cache();
 
@@ -118,6 +118,10 @@ static inline int minipal_set_thread_name(pthread_t thread, const char* name)
 {
 #ifdef __wasm
     // WASM does not support pthread_setname_np yet: https://github.com/emscripten-core/emscripten/pull/18751
+    return 0;
+#elif defined(TARGET_LIBNX) && defined(__SWITCH__)
+    // newlib/libnx has no pthread_setname_np
+    (void)thread; (void)name;
     return 0;
 #else
     const char* threadName = name;

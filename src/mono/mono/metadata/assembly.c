@@ -828,6 +828,30 @@ netcore_load_reference (MonoAssemblyName *aname, MonoAssemblyLoadContext *alc, M
 			mono_trace (G_LOG_LEVEL_DEBUG, MONO_TRACE_ASSEMBLY, "Assembly found with the filesystem probing logic: '%s'.", aname->name);
 			goto leave;
 		}
+#if defined(TARGET_LIBNX)
+		/*
+		 * libnx launchers call mono_set_dirs() but install no assembly preload hooks before
+		 * mono_jit_init(). In .NET 10 the System.Private.CoreLib AOT module references other
+		 * framework assemblies (System.Runtime.Serialization.Formatters,
+		 * System.Diagnostics.DiagnosticSource); loading it during mono_init() then finds no
+		 * hook to probe assemblies_path. The later Resolving-event fallback cannot run before
+		 * the managed runtime is initialized (it looks up AssemblyLoadContext in corlib while
+		 * the corlib image lock is held, deadlocking). Probe assemblies_path here like
+		 * mono_assembly_load_corlib() does.
+		 */
+		if (assemblies_path && assemblies_path [0] != NULL) {
+			MonoAssemblyOpenRequest open_req;
+			MonoImageOpenStatus open_status = MONO_IMAGE_OK;
+			char *fname = g_strdup_printf ("%s.dll", aname->name);
+			mono_assembly_request_prepare_open (&open_req, mono_alc_get_default ());
+			reference = load_in_path (fname, (const char**)assemblies_path, &open_req, &open_status);
+			g_free (fname);
+			if (reference) {
+				mono_trace (G_LOG_LEVEL_DEBUG, MONO_TRACE_ASSEMBLY, "Assembly found in assemblies_path: '%s'.", aname->name);
+				goto leave;
+			}
+		}
+#endif
 	}
 
 	if (is_satellite) {
