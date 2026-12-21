@@ -7687,6 +7687,16 @@ MONO_RESTORE_WARNING
 			break;
 		}
 		case OP_MEMORY_BARRIER: {
+#ifdef TARGET_ARM64
+			/*
+			 * The managed allocator's release barrier only has to order the vtable/length
+			 * stores before the store that publishes the object, so store-store is enough.
+			 */
+			if (cfg->method->wrapper_type == MONO_WRAPPER_ALLOC && ins->backend.memory_barrier_kind == MONO_MEMORY_BARRIER_REL) {
+				mono_llvm_inline_asm (builder, LLVMFunctionType0 (LLVMVoidType (), FALSE), "dmb ishst", "~{memory}", LLVM_ASM_SIDE_EFFECT, NULL, 0, "");
+				break;
+			}
+#endif
 			mono_llvm_build_fence (builder, (BarrierKind) ins->backend.memory_barrier_kind);
 			break;
 		}

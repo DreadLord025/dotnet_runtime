@@ -96,7 +96,10 @@ mono_log_write_syslog(const char *domain, GLogLevelFlags level, mono_bool hdr, c
 	time(&t);
 	tod = localtime(&t);
 	pid = mono_process_current_pid ();
-	strftime(logTime, sizeof(logTime), MONO_STRFTIME_F " " MONO_STRFTIME_T, tod);
+	/* newlib strftime lacks %F/%T; numeric specifiers work on newlib and glibc */
+	strftime(logTime, sizeof(logTime), "%Y-%m-%d %H:%M:%S", tod);
+	if (logTime[0] == '\0')
+		snprintf(logTime, sizeof(logTime), "%lld", (long long)t);
 
 	fprintf (logFile, "%s level[%c] mono[%d]: %s\n", logTime, mapLogFileLevel (level), pid, message);
 
