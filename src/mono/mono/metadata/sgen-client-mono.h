@@ -696,8 +696,11 @@ sgen_client_binary_protocol_ephemeron_ref (gpointer list, gpointer key, gpointer
  * We can only use a critical region in the managed allocator if the JIT supports OP_ATOMIC_STORE_I4.
  *
  * TODO: Query the JIT instead of this ifdef hack.
+ *
+ * Under full cooperative suspend a RUNNING thread is never interrupted, and the
+ * allocator fast path has no safepoint, so the flag is never observed set.
  */
-#if defined (TARGET_X86) || defined (TARGET_AMD64) || (defined (TARGET_ARM) && defined (HAVE_ARMV7)) || defined (TARGET_ARM64) || defined (TARGET_RISCV)
+#if !defined (ENABLE_COOP_SUSPEND) && (defined (TARGET_X86) || defined (TARGET_AMD64) || (defined (TARGET_ARM) && defined (HAVE_ARMV7)) || defined (TARGET_ARM64) || defined (TARGET_RISCV))
 #define MANAGED_ALLOCATOR_CAN_USE_CRITICAL_REGION
 #endif
 #endif
