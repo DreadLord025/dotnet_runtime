@@ -27,6 +27,9 @@
 #ifdef HAVE_SYS_SYSCTL_H
 #include <sys/sysctl.h>
 #endif
+#ifdef HOST_LIBNX
+#include <switch.h>
+#endif
 #endif
 
 #if defined(HOST_BROWSER)
@@ -43,6 +46,8 @@ mono_process_current_pid (void)
 #elif defined(HAVE_GETPID)
 	return (int) getpid ();
 #elif defined(HOST_WASI)
+	return 0;
+#elif defined(HOST_LIBNX)
 	return 0;
 #else
 #error getpid
@@ -75,6 +80,10 @@ mono_cpu_count (void)
 	SYSTEM_INFO info;
 	GetSystemInfo (&info);
 	return info.dwNumberOfProcessors;
+#elif defined(HOST_LIBNX)
+	// On HOS only 3 cores are available to applications.
+	// Core 3 is deidcated to sysmodules and if we use it we risk freezing the system
+	return 3;
 #else
 #ifdef HOST_ANDROID
 	/* Android tries really hard to save power by powering off CPUs on SMP phones which

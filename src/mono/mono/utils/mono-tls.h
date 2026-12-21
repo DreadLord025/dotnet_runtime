@@ -96,8 +96,19 @@ mono_native_tls_get_value (unsigned index)
 	return p ? p [index - TLS_MINIMUM_AVAILABLE] : NULL;
 }
 
-#else
+#elif HOST_LIBNX
 
+#define MonoNativeTlsKey int32_t
+
+int mono_native_tls_alloc (MonoNativeTlsKey *key, void *destructor);
+
+void mono_native_tls_free (MonoNativeTlsKey key);
+
+int mono_native_tls_set_value (MonoNativeTlsKey key, gpointer value);
+
+void* mono_native_tls_get_value (MonoNativeTlsKey key_index);
+
+#else
 #include <pthread.h>
 
 #define MonoNativeTlsKey pthread_key_t
@@ -117,7 +128,7 @@ mono_native_tls_free (MonoNativeTlsKey key)
 
 MONO_INLINE int
 mono_native_tls_set_value (MonoNativeTlsKey key, gpointer value)
-{
+{	
 	return !pthread_setspecific (key, value);
 }
 

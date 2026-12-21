@@ -20,6 +20,8 @@
 #include <lwp.h>
 #elif defined(__HAIKU__)
 #include <kernel/OS.h>
+#elif defined(TARGET_LIBNX)
+#include <switch.h>
 #endif
 
 #ifdef PTHREAD_MAX_NAMELEN_NP
@@ -66,6 +68,8 @@ static inline size_t minipal_get_current_thread_id_no_cache(void)
     tid = (size_t)pthread_self();
 #elif defined(__wasm)
     tid = (size_t)(void*)pthread_self();
+#elif defined(TARGET_LIBNX)
+    tid = (size_t)threadGetCurHandle();
 #else
 #error "Unsupported platform"
 #endif
@@ -81,7 +85,8 @@ static inline size_t minipal_get_current_thread_id_no_cache(void)
  */
 static inline size_t minipal_get_current_thread_id(void)
 {
-#if defined(__wasm) && !defined(_REENTRANT)
+#if (defined(__wasm) && !defined(_REENTRANT)) || defined(TARGET_LIBNX)
+    // libnx: avoid _Thread_local caching, native TLS is limited on Horizon
     return minipal_get_current_thread_id_no_cache();
 
 #else // !__wasm || _REENTRANT
