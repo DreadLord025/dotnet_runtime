@@ -1,73 +1,183 @@
-# .NET Runtime
+# dotnet_runtime — DreadLord025 fork (`.NET` on Nintendo Switch homebrew)
 
-[![Build Status](https://dev.azure.com/dnceng-public/public/_apis/build/status/dotnet/runtime/runtime?branchName=main)](https://dev.azure.com/dnceng-public/public/_build/latest?definitionId=129&branchName=main)
-[![Help Wanted](https://img.shields.io/github/issues/dotnet/runtime/help%20wanted?style=flat-square&color=%232EA043&label=help%20wanted)](https://github.com/dotnet/runtime/labels/help%20wanted)
-[![Good First Issue](https://img.shields.io/github/issues/dotnet/runtime/good%20first%20issue?style=flat-square&color=%232EA043&label=good%20first%20issue)](https://github.com/dotnet/runtime/labels/good%20first%20issue)
-[![Discord](https://img.shields.io/discord/732297728826277939?style=flat-square&label=Discord&logo=discord&logoColor=white&color=7289DA)](https://aka.ms/dotnet-discord)
+> **Fork of [exelix11/dotnet_runtime](https://github.com/exelix11/dotnet_runtime)**, which is itself a fork of
+> [dotnet/runtime](https://github.com/dotnet/runtime). The default `libnx` branch is now the **.NET 10 LTS** line:
+> exelix11's libnx port rebased onto upstream `dotnet/runtime` **`v10.0.16`** (release/10.0, supported to Nov 2028),
+> with Release/build fixes and a self-contained build recipe. The older .NET 9.0.23 line (`libnx-v9.0.23`) is
+> **retired**.
+> **All credit for the original port belongs to exelix11.** This fork is maintained to power
+> [StardewMAPI-nx](https://github.com/DreadLord025/StardewMAPI-nx) and publishes validated runtime bases and prebuilt
+> Release + LLVM SDKs for the Switch homebrew toolchain.
 
-* [What is .NET?](#what-is-net)
-* [How can I contribute?](#how-can-i-contribute)
-* [Reporting security issues and security bugs](#reporting-security-issues-and-security-bugs)
-* [Filing issues](#filing-issues)
-* [Useful Links](#useful-links)
-* [.NET Foundation](#net-foundation)
-* [License](#license)
+This README describes what this fork adds, why, what is validated, and what still has limitations. Full details —
+branch map, per-commit tables, build recipes, caveats, credits — are in [`FORK_NOTES.md`](FORK_NOTES.md) on this
+branch. The original upstream README lives in the upstream repository and its git history; nothing here is an official
+`dotnet/runtime` release.
 
-This repo contains the code to build the .NET runtime, libraries and shared host (`dotnet`) installers for
-all supported platforms, as well as the sources to .NET runtime and libraries.
+---
 
-## What is .NET?
+## Why this fork exists
 
-Official Starting Page: <https://dotnet.microsoft.com>
+[StardewMAPI-nx](https://github.com/DreadLord025/StardewMAPI-nx) offline-compiles a desktop .NET game and its mods
+ahead of time for the Nintendo Switch (Mono full AOT, no JIT). That needs a **Release-built, LLVM-enabled, fixed**
+libnx Mono runtime/BCL on a supported .NET line — the upstream `libnx` branch was a .NET 9.0.3-era Debug port that
+predated .NET 9 servicing, is out of support (Nov 2026), and lacked several real-device runtime fixes. This fork
+supplies that foundation on **.NET 10 LTS**, keeps it minimal, and publishes the exact source refs behind the prebuilt
+SDKs.
 
-* [How to use .NET](https://learn.microsoft.com/dotnet/core/get-started) (with VS, VS Code, command-line CLI)
-  * [Install official releases](https://dotnet.microsoft.com/download)
-  * [Documentation](https://learn.microsoft.com/dotnet/core) (Get Started, Tutorials, Porting from .NET Framework, API reference, ...)
-    * [Deploying apps](https://learn.microsoft.com/dotnet/core/deploying)
-* [Support](https://github.com/dotnet/core/blob/main/support.md) (Releases, OS Versions, ...)
-* [Roadmap](https://github.com/dotnet/core/blob/main/roadmap.md)
+### Branches (2 active + retired .NET 9 line)
 
-## How can I contribute?
+| Branch / tag | State | What it is |
+| --- | --- | --- |
+| **`libnx`** (default) | **current default** | **.NET 10 LTS base**: same tree as `libnx-net10` @ `3d5179750` (annotated tag `sdk-release-net10`) plus this updated fork `README.md` / `FORK_NOTES.md` (docs only on top of the tagged source). |
+| **`libnx-net10`** | current alias | Identical commit to `libnx`; kept as a named alias for the .NET 10 LTS line. Use `refs/heads/libnx-net10` (or `--`) in git commands because the recipe directory `libnx-net10/` inside the branch shares the name. |
+| `libnx-v9.0.23` @ `4ccf7cb0d` | **retired — branch deleted** | Old .NET 9.0.23 Release base (tag `sdk-release-v9023`). Not maintained; the GitHub branch and the matching `sdk-release-v9023` release were removed on 2026-12-22. Source history is preserved in this fork at tag `sdk-release-v9023` (`4ccf7cb0d`). |
 
-We welcome contributions! Many people all over the world have helped make this project better.
+Provenance tags pushed to this fork: `v10.0.16` (`e90aefe1c`, upstream .NET 10 LTS base), `v9.0.23`
+(`9d2830390`, old .NET 9 servicing base), `sdk-release-net10` (annotated → `3d5179750`), `sdk-release-v9023`
+(annotated → `4ccf7cb0d`, retired line).
 
-* [Contributing](CONTRIBUTING.md) explains what kinds of contributions we welcome
-* [Workflow Instructions](docs/workflow/README.md) explains how to build and test
-* [Dogfooding .NET](docs/project/dogfooding.md) explains how to get nightly builds of the runtime and its libraries to test them in your own projects.
+### Prebuilt SDK
 
-## Reporting security issues and security bugs
+The matching **Release + LLVM 19.1** .NET 10 SDK is attached to the
+[`DreadLord025/mono-nx`](https://github.com/DreadLord025/mono-nx) fork (which holds the launcher and SDK build scripts):
 
-Security issues and bugs should be reported privately, via email, to the Microsoft Security Response Center (MSRC) <secure@microsoft.com>. You should receive a response within 24 hours. If for some reason you do not, please follow up via email to ensure we received your original message. Further information, including the MSRC PGP key, can be found in the [Security TechCenter](https://www.microsoft.com/msrc/faqs-report-an-issue). You can also find these instructions in this repo's [Security doc](SECURITY.md).
+| Release | Source | Asset |
+| --- | --- | --- |
+| [`sdk-release-net10`](https://github.com/DreadLord025/mono-nx/releases/tag/sdk-release-net10) (**.NET 10 LTS, current**) | `libnx-net10` @ `3d5179750` (tag `sdk-release-net10`) | `mono-nx-sdk-net10-linux-x64-release.tar.gz` — 127,659,627 B, SHA-256 `b38c0abfaf1c79211c74188ccee32bc3ba4596a8c949c25c44c10c1257f24830` (+ `SHA256SUMS`) |
 
-Also see info about related [Microsoft .NET Bounty Program](https://www.microsoft.com/msrc/bounty-dot-net-core).
+The SDK contains the Release BCL/framework (171 DLLs, `net10.0`), Release `libmonosgen-2.0.a` (Mono 10.0.16), ILLink
+10 (`Mono.Linker/Release/net10.0`), native static libs (incl. brotli + zlib), ICU 77.1 and a `mono-aot-cross` built
+with LLVM 19.1 (`LLVM: yes(1900)`) plus `opt`/`llc`/`libc++`. See `FORK_NOTES.md` for layouts and build commands.
 
-## Filing issues
+> **Note on the published `sdk-release-net10` tarball:** it predates the `gather_sdk.sh` fix in `DreadLord025/mono-nx`
+> and therefore does **not** include `src/libraries/System.Private.CoreLib/src/ILLink/ILLink.Descriptors.Shared.xml`
+> or `ILLink.LinkAttributes.Shared.xml` (only `src/mono/System.Private.CoreLib/src/ILLink/ILLink.Descriptors.xml`).
+> Consumers must pass those two XMLs from the SDK tree or from vendored copies (`StardewMAPI-nx`
+> `scripts/aot-trim/dotnet10-illink/`, SHA-256 `33d78208…` / `93b91dc1…`); `mono-nx` `gather_sdk.sh` now packs them
+> automatically into newly built net10 archives (the published tarball was not rebuilt/replaced).
 
-This repo should contain issues that are tied to the runtime, the class libraries and frameworks, the installation of the `dotnet` binary (sometimes known as the `muxer`) and the installation of the .NET runtime and libraries.
+The old `sdk-release-v9023` (.NET 9) release and tag were **retired** on 2026-12-22 (release removed; historical asset
+was `mono-nx-sdk-linux-x64-release.zip`, 119,094,436 B, SHA-256
+`e195962ae57bb8e2f69b272b33805430e3a9b691d1f56948681d1ef60553ca26`; source at tag `sdk-release-v9023`).
 
-For other issues, please file them to their appropriate sibling repos. We have links to many of them on [our new issue page](https://github.com/dotnet/runtime/issues/new/choose).
+---
 
-## Useful Links
+## What this fork changes (and the benefit)
 
-* [.NET source index](https://source.dot.net) / [.NET Framework source index](https://referencesource.microsoft.com)
-* [API Reference docs](https://learn.microsoft.com/dotnet/api)
-* [.NET API Catalog](https://apisof.net) (incl. APIs from daily builds and API usage info)
-* [API docs writing guidelines](https://github.com/dotnet/dotnet-api-docs/wiki) - useful when writing /// comments
-* [.NET Discord Server](https://aka.ms/dotnet-discord) - a place to discuss the development of .NET and its ecosystem
+### `libnx` / `libnx-net10` — .NET 10 LTS foundation (`sdk-release-net10`)
 
-## .NET Foundation
+- **Port rebased onto upstream .NET 10.0.16 LTS** (`v10.0.16`, 2026-12-08): 3-way merge of the exelix11 libnx port
+  (`289cdaa5`, base `c97d3a41`) onto `v10.0.16` (18 conflict files resolved across build props/toolchain/sockets/
+  CoreLib/Mono/native PAL/offset tooling), 7 terrabuilder-nx fixes re-applied, cooperative-suspend allocator +
+  `strftime` fixes, and .NET 10 portability fixes (`System.Net.Sockets` 10.0 API/item-group changes, minipal
+  host/target split, `mono.proj` libclang/offsets, ILLink XML layout, `assembly.c` `assemblies_path` fallback for
+  early AOT dependency loading). Benefit: the runtime/BCL base is a supported LTS (to Nov 2028) instead of an
+  out-of-support .NET 9 snapshot.
+- **Self-contained recipe** in `libnx-net10/` (`Dockerfile`, `build_target.sh`, `build_aot.sh`, `gather_sdk.sh`,
+  `rebuild_runtime.sh`, `hello_net10.sh`, `README.md`). `mono-nx` `build_mono.sh`/`gather_sdk.sh` (with `.NET 10`
+  SDK) are the alternative generic flow.
+- **Validated (details below):**
+  - **SDK-level:** `net10.0` hello NRO (56,337,892 B) boots in NeXium 0.1.0 printing `Runtime: 10.0.16`; the existing
+    `patch-bcl` edits apply to the .NET 10 Release `System.Private.Xml.dll` (`Applied, verified=True`); LLVM
+    `--aot=llvm` compiles `hello.dll` (`Compiled: 1320/1320`, `.text` −44.5 % vs plain, object level).
+  - **Full game build in Docker:** with the `sdk-release-net10` toolchain image, the production mod configuration
+    (`stage_aot.sh --extra-library-trim --aot-dedup --llvm` → `stage_link.sh`) completes on .NET 10 — 84 trimmed
+    DLLs, 85 AOT modules, 149,252/150,060 methods, 0 ILLink errors, `stage_link` CALL26 status `ok`,
+    **NRO 147,102,828 B**, CALL26 headroom **61,247,512 B (58.4 MiB)** of 128 MiB (see `StardewMAPI-nx`
+    `docs/research/dotnet10-status.md`).
+- **Not yet validated on .NET 10:** NeXium boot of the full-game NRO (only the net10 hello NRO was booted), real
+  Switch hardware (save/load, SMAPI startup, mods, sockets), interpreter mode. `mono-aot-alc-resolve` is **reverted**
+  on this line (custom-ALC module resolution not supported on .NET 10 yet). .NET 10 is an LTS/BCL step, not a Mono
+  native-speed lever (native `libmonosgen` `.text` is ~unchanged).
 
-.NET Runtime is a [.NET Foundation](https://www.dotnetfoundation.org/projects) project.
+### `libnx-v9.0.23` — retired .NET 9 line
 
-There are many .NET related projects on GitHub.
+Historical only: Release + .NET 9.0.23 servicing merge (out of support since 2026-11-10) + 7 terrabuilder-nx fixes +
+3 patches, validated on real Switch V2 for the full game build (`--llvm --aot-dedup`, NRO 144.7 MB). Branch and SDK
+release removed; the source is still reachable at tag `sdk-release-v9023` and the full write-up remains in
+`FORK_NOTES.md` §"Fork work on `libnx-v9.0.23`".
 
-* [.NET home repo](https://github.com/Microsoft/dotnet) - links to 100s of .NET projects, from Microsoft and the community.
-* [ASP.NET Core home](https://learn.microsoft.com/aspnet/core) - the best place to start learning about ASP.NET Core.
+---
 
-This project has adopted the code of conduct defined by the [Contributor Covenant](https://contributor-covenant.org) to clarify expected behavior in our community. For more information, see the [.NET Foundation Code of Conduct](https://www.dotnetfoundation.org/code-of-conduct).
+## Pros and cons
 
-General .NET OSS discussions: [.NET Foundation Discussions](https://github.com/dotnet-foundation/Home/discussions)
+**Benefits**
 
-## License
+- Ready-to-use .NET 10 LTS Release + LLVM SDK and the exact source refs behind it (reproducible, tagged, SHA-256
+  listed).
+- Fixes real-device issues (Release sockets guard, rename overwrite/fchmod, fake-mmap alignment, TLS destructors,
+  cooperative-suspend allocator/LLVM barrier, AOT switch tables/interpreter unwind, ALO/ALC resolution on v9) without
+  changing public APIs or the SD-card layout.
+- Full ILLink → AOT → link → NRO pipeline validated on .NET 10 in Docker for the game/SMAPI/mod set; SDK hello boot
+  validated in NeXium.
+- Upstream history is preserved; `libnx` adds only docs on top of the tagged `libnx-net10` source commit.
 
-.NET (including the runtime repo) is licensed under the [MIT](LICENSE.TXT) license.
+**Limitations / caveats**
+
+- Full-game NRO boot in NeXium and real Switch hardware validation on .NET 10 are still pending; `libnx-v9.0.23`
+  (the hardware-validated .NET 9 line) is retired and its SDK release removed. Use `sdk-release-net10` / `libnx` for
+  current work.
+- Upstream port limitations remain: no HTTPS/`System.Security` (no OpenSSL port), no dynamic `dlopen`/arbitrary
+  P/Invoke, no JIT for runtime-loaded code on Horizon (use full AOT/interpreter), and unimplemented OS APIs
+  (`Console.Read/Clear`, `Process`, WinForms, Unity).
+- `mono-aot-alc-resolve` is **reverted** on `.NET 10`; custom ALC module resolution on .NET 10 is not supported yet.
+- The branch name `libnx-net10` and the recipe directory `libnx-net10/` inside that branch share a name — use
+  `refs/heads/libnx-net10` (or `--`) in git commands when ambiguous (with `libnx` now pointing at the same commit,
+  you can also just use `libnx`).
+- The published `sdk-release-net10` tarball lacks the two shared ILLink XMLs (see note above); the tarball was not
+  replaced.
+- This is an unsupported community port: **do not open issues on the real `dotnet/runtime`** for problems here. Open
+  an issue in this fork or upstream `exelix11/mono-nx`; maintenance is best-effort for the StardewMAPI-nx use case.
+
+---
+
+## Using it
+
+```bash
+# .NET 10 LTS line (default branch)
+git clone --depth=1 https://github.com/DreadLord025/dotnet_runtime.git
+# then follow libnx-net10/README.md (recipe lives inside the branch)
+# or build with DreadLord025/mono-nx: CONFIGURATION=Release LLVM=1 ./build_mono.sh && CONFIGURATION=Release ./gather_sdk.sh
+
+# Legacy .NET 9.0.23 source (retired, tag only; no SDK release)
+git clone --depth=1 -b sdk-release-v9023 https://github.com/DreadLord025/dotnet_runtime.git
+```
+
+For the prebuilt SDK, download `mono-nx-sdk-net10-linux-x64-release.tar.gz` from the `DreadLord025/mono-nx`
+[`sdk-release-net10`](https://github.com/DreadLord025/mono-nx/releases/tag/sdk-release-net10) release, verify the
+SHA-256 above, extract into the toolchain image (`/opt/mono-nx-sdk`) and build programs with
+[`DreadLord025/mono-nx`](https://github.com/DreadLord025/mono-nx). `.NET 10 LTS` is the default runtime line across
+this fork and its consumer projects.
+
+---
+
+## Related repositories
+
+- [`DreadLord025/mono-nx`](https://github.com/DreadLord025/mono-nx) — fork of exelix11/mono-nx: launcher, SDK
+  packaging, `CONFIGURATION=Debug|Release`/`LLVM=1` build scripts, runtime patch queue and the `sdk-release-net10`
+  SDK release.
+- [`DreadLord025/StardewMAPI-nx`](https://github.com/DreadLord025/StardewMAPI-nx) — offline Mono/LLVM AOT baker and
+  launcher for Stardew Valley 1.6.15 + SMAPI mods on Switch; downstream consumer and validation vehicle.
+- [`exelix11/dotnet_runtime`](https://github.com/exelix11/dotnet_runtime) — the original libnx port (source of this fork).
+- [`JohnUzoka/dotnet_runtime`](https://github.com/JohnUzoka/dotnet_runtime/tree/terrabuilder-nx) — terrabuilder-nx
+  runtime fixes and Release/LLVM recipes that were cherry-picked here.
+
+---
+
+## Credits and license
+
+- **exelix11** — original libnx port of the .NET 9 Mono runtime, CoreLib/BCL and native PAL to the Switch homebrew
+  toolchain; everything here derives from that work.
+- **JohnUzoka** — terrabuilder-nx and its dotnet_runtime `terrabuilder-nx` branch (universal libnx runtime fixes,
+  Release BCL build, LLVM AOT cross-compiler recipe, cooperative-suspend managed allocator patch, AOT ALC resolve
+  patch).
+- **pixelomer**, **zxkzxx** — independent mono-nx LLVM AOT helpers and Release SDK / Stardew-on-Switch notes.
+- **Microsoft / dotnet team and the Mono project** — dotnet/runtime, Mono runtime/AOT, CoreLib/BCL, LLVM NuGet
+  packages (MIT / Apache-2.0 WITH LLVM-exception).
+- **Unicode / ICU**, **devkitPro / libnx** — ICU 77.1 data and toolchain/libnx.
+
+This fork keeps upstream licenses: **MIT** for dotnet/runtime/Mono, Unicode License for ICU, Apache-2.0 WITH
+LLVM-exception for LLVM. No game files, console keys or firmware are part of this repository or its SDKs. Full
+third-party notices: `StardewMAPI-nx` [`THIRD_PARTY_NOTICES.md`](https://github.com/DreadLord025/StardewMAPI-nx/blob/main/THIRD_PARTY_NOTICES.md);
+full fork details: [`FORK_NOTES.md`](FORK_NOTES.md).
